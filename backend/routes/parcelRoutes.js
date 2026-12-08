@@ -87,6 +87,22 @@ router.get('/my', authGuard, authorize('customer'), async (req, res, next) => {
   }
 });
 
+router.get('/', authGuard, authorize('agent'), async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('customerId', 'name email phone')
+      .populate('originHubId', 'name city');
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   try {
     const parcel = await Parcel.findById(req.params.id);
@@ -156,6 +172,7 @@ router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next
 
     parcel.status = requestedStatus;
     await parcel.save();
+    await parcel.populate('customerId', 'name email phone');
     await parcel.populate('originHubId', 'name city');
 
     return res.status(200).json({

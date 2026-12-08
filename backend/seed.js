@@ -42,6 +42,30 @@ async function seed() {
       pincode: '360001',
       isOperational: false,
     },
+    {
+      name: 'Mumbai Metro Hub',
+      city: 'Mumbai',
+      pincode: '400001',
+      isOperational: true,
+    },
+    {
+      name: 'Pune Tech Park Hub',
+      city: 'Pune',
+      pincode: '411001',
+      isOperational: true,
+    },
+    {
+      name: 'Bengaluru South Hub',
+      city: 'Bengaluru',
+      pincode: '560001',
+      isOperational: true,
+    },
+    {
+      name: 'Delhi North Hub',
+      city: 'Delhi',
+      pincode: '110001',
+      isOperational: true,
+    },
   ]);
 
   const customerPassword = await bcrypt.hash('password123', 10);

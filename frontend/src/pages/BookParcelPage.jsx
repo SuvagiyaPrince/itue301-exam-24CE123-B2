@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BookingForm from '../components/BookingForm';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
 
@@ -14,9 +15,9 @@ export default function BookParcelPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [bookedTrackingId, setBookedTrackingId] = useState('');
+  const [bookedParcel, setBookedParcel] = useState(null);
 
-  const { token, logout } = useAuth();
+  const { customer, token, logout } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -51,7 +52,6 @@ export default function BookParcelPage() {
     };
   }, []);
 
-  // Derived during render from weightKg and serviceType (not stored in separate state)
   const parsedWeight = parseFloat(weightKg);
   const isPositiveWeight = !Number.isNaN(parsedWeight) && parsedWeight > 0;
   const estimatedCharge = isPositiveWeight
@@ -61,7 +61,7 @@ export default function BookParcelPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setBookedTrackingId('');
+    setBookedParcel(null);
     setSubmitting(true);
 
     try {
@@ -90,7 +90,7 @@ export default function BookParcelPage() {
         throw new Error(data.message || 'Booking failed');
       }
 
-      setBookedTrackingId(data.parcel?.trackingId || '');
+      setBookedParcel(data.parcel || null);
       setDestinationCity('');
       setWeightKg('');
     } catch (err) {
@@ -101,97 +101,121 @@ export default function BookParcelPage() {
   };
 
   return (
-    <div className="page-container narrow">
-      <div className="card">
-        <h1 className="page-title">Book a Parcel</h1>
-        <p className="page-subtitle">
-          Select an origin hub, enter shipment details, and confirm booking.
-        </p>
+    <div className="page-enter">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Book a Parcel</h1>
+          <p className="page-subtitle">
+            Select an operational dispatch hub, configure weight &amp; tier, and confirm your shipment.
+          </p>
+        </div>
+        <Link to="/my-parcels" className="btn btn-ghost">
+          View My Parcels
+        </Link>
+      </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {bookedTrackingId && (
-          <div className="alert alert-success">
-            Parcel booked successfully! Tracking ID:{' '}
-            <strong>{bookedTrackingId}</strong>
-          </div>
-        )}
+      <div className="book-split">
+        <section className="glass-panel">
+          <h2 style={{ margin: '0 0 18px', fontSize: '1.15rem', fontWeight: 700 }}>
+            Shipment Details
+          </h2>
 
-        <form onSubmit={handleSubmit} className="form-stack">
-          <div className="form-field">
-            <label htmlFor="originHub">Origin Hub</label>
-            {hubsLoading ? (
-              <p className="muted-text">Loading hubs...</p>
-            ) : (
-              <select
-                id="originHub"
-                value={originHubId}
-                onChange={(e) => setOriginHubId(e.target.value)}
-                required
-              >
-                <option value="" disabled>
-                  Select origin hub
-                </option>
-                {hubs.map((hub) => (
-                  <option key={hub._id} value={hub._id}>
-                    {hub.name} ({hub.city} - {hub.pincode})
-                    {!hub.isOperational ? ' [Not Operational]' : ''}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          {error && <div className="alert alert-error">{error}</div>}
 
-          <div className="form-field">
-            <label htmlFor="destinationCity">Destination City</label>
-            <input
-              id="destinationCity"
-              type="text"
-              value={destinationCity}
-              onChange={(e) => setDestinationCity(e.target.value)}
-              placeholder="e.g. Mumbai"
-              required
-            />
-          </div>
+          {bookedParcel && (
+            <div className="alert alert-success" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div>
+                Parcel booked successfully! Tracking ID:{' '}
+                <strong className="mono">{bookedParcel.trackingId}</strong>
+              </div>
+              <div style={{ fontSize: '0.82rem', display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <span>Charge: ₹{bookedParcel.charge}</span>
+                <Link to="/my-parcels" style={{ color: 'var(--accent-lime)', textDecoration: 'underline' }}>
+                  Track in My Parcels →
+                </Link>
+              </div>
+            </div>
+          )}
 
-          <div className="form-field">
-            <label htmlFor="weightKg">Weight (kg)</label>
-            <input
-              id="weightKg"
-              type="number"
-              step="0.1"
-              min="0.1"
-              max="30"
-              value={weightKg}
-              onChange={(e) => setWeightKg(e.target.value)}
-              placeholder="0.1 to 30"
-              required
-            />
-          </div>
+          <BookingForm
+            hubs={hubs}
+            hubsLoading={hubsLoading}
+            originHubId={originHubId}
+            setOriginHubId={setOriginHubId}
+            destinationCity={destinationCity}
+            setDestinationCity={setDestinationCity}
+            weightKg={weightKg}
+            setWeightKg={setWeightKg}
+            serviceType={serviceType}
+            setServiceType={setServiceType}
+            estimatedCharge={estimatedCharge}
+            submitting={submitting}
+            onSubmit={handleSubmit}
+          />
+        </section>
 
-          <div className="form-field">
-            <label htmlFor="serviceType">Service Type</label>
-            <select
-              id="serviceType"
-              value={serviceType}
-              onChange={(e) => setServiceType(e.target.value)}
-            >
-              <option value="standard">Standard</option>
-              <option value="express">Express (1.5x)</option>
-            </select>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="glass-panel">
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 700 }}>
+              Sender Account
+            </h2>
+            <div className="parcel-meta-grid">
+              <div>
+                <span className="meta-label">Name</span>
+                <span className="meta-value">{customer?.name || 'Customer'}</span>
+              </div>
+              <div>
+                <span className="meta-label">Phone</span>
+                <span className="meta-value">{customer?.phone || 'Not provided'}</span>
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span className="meta-label">Email</span>
+                <span className="meta-value">{customer?.email || '—'}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="estimate-banner">
-            Estimated charge: <strong>₹{estimatedCharge}</strong>
-          </div>
+          <div className="glass-panel">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                Available Courier Hubs
+              </h2>
+              <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--accent-lime)' }}>
+                {hubs.filter((h) => h.isOperational).length}/{hubs.length} Online
+              </span>
+            </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || hubsLoading}
-          >
-            {submitting ? 'Booking...' : 'Confirm Booking'}
-          </button>
-        </form>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '340px', overflowY: 'auto' }}>
+              {hubs.map((hub) => (
+                <div
+                  key={hub._id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    background: 'rgba(9, 13, 24, 0.45)',
+                    border: '1px solid var(--border-glass)',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: '0.86rem', fontWeight: 600 }}>{hub.name}</div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                      {hub.city} · {hub.pincode}
+                    </div>
+                  </div>
+                  <span
+                    className={`status-badge ${hub.isOperational ? 'status-delivered' : 'status-cancelled'}`}
+                  >
+                    {hub.isOperational ? 'Operational' : 'Offline'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );

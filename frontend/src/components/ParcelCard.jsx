@@ -1,78 +1,92 @@
-const STATUS_COLOR_MAP = {
-  booked: { bg: '#dbeafe', color: '#1d4ed8', border: '#93c5fd' },
-  'in-transit': { bg: '#ffedd5', color: '#c2410c', border: '#fdba74' },
-  'out-for-delivery': { bg: '#f3e8ff', color: '#7e22ce', border: '#d8b4fe' },
-  delivered: { bg: '#dcfce7', color: '#15803d', border: '#86efac' },
-  cancelled: { bg: '#f3f4f6', color: '#4b5563', border: '#d1d5db' },
-};
+import StatusBadge from './StatusBadge';
 
 export default function ParcelCard({
+  parcel,
   trackingId,
   destinationCity,
   weightKg,
   serviceType,
   status,
   charge,
+  createdAt,
+  originHub,
   onCancel,
+  onView,
 }) {
-  const badgeStyle = STATUS_COLOR_MAP[status] || STATUS_COLOR_MAP.cancelled;
+  const id = parcel?.trackingId ?? trackingId;
+  const dest = parcel?.destinationCity ?? destinationCity;
+  const weight = parcel?.weightKg ?? weightKg;
+  const service = parcel?.serviceType ?? serviceType;
+  const currentStatus = parcel?.status ?? status;
+  const amount = parcel?.charge ?? charge;
+  const dateStr = parcel?.createdAt ?? createdAt;
+  const hubObj = parcel?.originHubId ?? originHub;
+  const hubLabel = hubObj?.name ? `${hubObj.name}${hubObj.city ? ` (${hubObj.city})` : ''}` : 'Dispatch Hub';
+
+  const formattedDate = dateStr
+    ? new Date(dateStr).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—';
 
   return (
-    <div className="parcel-card">
-      <div className="parcel-card-header">
+    <article className="glass-panel glass-card-hover parcel-card">
+      <div className="parcel-card-head">
         <div>
-          <span className="parcel-tracking-label">Tracking ID</span>
-          <h3 className="parcel-tracking-id">{trackingId}</h3>
+          <span className="parcel-id-label">Tracking ID</span>
+          <h3 className="parcel-id-value mono">{id}</h3>
         </div>
         <div className="parcel-badges">
-          {serviceType === 'express' && (
-            <span className="express-tag">EXPRESS</span>
-          )}
-          <span
-            className="status-pill"
-            style={{
-              backgroundColor: badgeStyle.bg,
-              color: badgeStyle.color,
-              borderColor: badgeStyle.border,
-            }}
-          >
-            {status}
+          {service === 'express' && <span className="express-pill">EXPRESS</span>}
+          <StatusBadge status={currentStatus} />
+        </div>
+      </div>
+
+      <div className="parcel-meta-grid">
+        <div>
+          <span className="meta-label">Origin Hub</span>
+          <span className="meta-value">{hubLabel}</span>
+        </div>
+        <div>
+          <span className="meta-label">Destination</span>
+          <span className="meta-value">{dest}</span>
+        </div>
+        <div>
+          <span className="meta-label">Weight &amp; Type</span>
+          <span className="meta-value" style={{ textTransform: 'capitalize' }}>
+            {weight} kg · {service}
+          </span>
+        </div>
+        <div>
+          <span className="meta-label">Booked / Charge</span>
+          <span className="meta-value">
+            {formattedDate} · <span className="meta-charge mono">₹{amount}</span>
           </span>
         </div>
       </div>
 
-      <div className="parcel-details-grid">
-        <div>
-          <span className="detail-label">Destination</span>
-          <p className="detail-value">{destinationCity}</p>
-        </div>
-        <div>
-          <span className="detail-label">Weight</span>
-          <p className="detail-value">{weightKg} kg</p>
-        </div>
-        <div>
-          <span className="detail-label">Service</span>
-          <p className="detail-value" style={{ textTransform: 'capitalize' }}>
-            {serviceType}
-          </p>
-        </div>
-        <div>
-          <span className="detail-label">Charge</span>
-          <p className="detail-value charge-value">₹{charge}</p>
-        </div>
-      </div>
-
-      {status === 'booked' && (
-        <div className="parcel-card-actions">
+      <div className="parcel-actions">
+        {onView && (
           <button
             type="button"
-            className="btn btn-danger"
-            onClick={() => onCancel(trackingId)}
+            className="btn btn-ghost btn-sm"
+            onClick={() => onView(parcel || { trackingId: id, destinationCity: dest, weightKg: weight, serviceType: service, status: currentStatus, charge: amount, createdAt: dateStr, originHubId: hubObj })}
           >
-            Cancel
+            Track Details
           </button>
-        </div>
-      )}
-    </div>
+        )}
+        {currentStatus === 'booked' && onCancel && (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => onCancel(id)}
+          >
+            Cancel Booking
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
