@@ -1,6 +1,16 @@
 # SwiftParcel — Courier Booking & Tracking System
 
-Full-stack web platform built with **React (Vite)**, **Express.js**, and **MongoDB (Mongoose)** featuring JWT authentication, role-based access control, schema validation, `node-cache` in-memory caching, and asynchronous event-driven notifications via Node.js `EventEmitter`.
+Full-stack logistics SaaS platform built with **React (Vite)**, **Express.js**, and **MongoDB (Mongoose)** featuring a **dark glassmorphism UI**, JWT authentication, role-based access control, schema validation (up to 100 kg), `node-cache` in-memory caching, and asynchronous event-driven notifications via Node.js `EventEmitter`.
+
+---
+
+## Features & UI Overview
+
+- **Dark Glassmorphism Design System:** Deep navy surfaces (`#090D18` / `#111827`), frosted glass panels, neon lime (`#B7FF35`) primary actions, electric blue (`#3B82F6`) accents, responsive sidebar & top navbar, and skeleton loaders.
+- **Customer Dashboard (`/dashboard`):** Live shipment statistics (Total, Pending, In Transit, Delivered), status breakdown bars, recent parcel activity, and active tracking timeline.
+- **Book Parcel (`/book`):** Operational hub selector, Standard & Express (1.5×) delivery tiers, 0.1–100 kg weight validation, automatic charge calculation, and sender summary.
+- **My Parcels (`/my-parcels`):** Search by tracking ID/city/hub, status filter dropdown, parcel tracking timeline modal, and cancellation for `booked` parcels.
+- **Agent Operations Panel (`/agent`, lazy-loaded):** Customer parcel dispatch queue (`GET /api/v1/parcels`), one-click status progression (`booked` → `in-transit` → `out-for-delivery` → `delivered`), hub operational toggles (`PATCH /api/v1/hubs/:id`), and session activity log.
 
 ---
 
@@ -34,13 +44,24 @@ Full-stack web platform built with **React (Vite)**, **Express.js**, and **Mongo
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── BookingForm.jsx
+│   │   │   ├── EmptyState.jsx
+│   │   │   ├── FilterDropdown.jsx
+│   │   │   ├── LoadingSkeleton.jsx
 │   │   │   ├── NavBar.jsx
 │   │   │   ├── ParcelCard.jsx
-│   │   │   └── ProtectedRoute.jsx
+│   │   │   ├── ProfileMenu.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   ├── SearchBar.jsx
+│   │   │   ├── Sidebar.jsx
+│   │   │   ├── StatCard.jsx
+│   │   │   ├── StatusBadge.jsx
+│   │   │   └── TrackingTimeline.jsx
 │   │   ├── context/AuthContext.jsx
 │   │   ├── pages/
 │   │   │   ├── AgentPanel.jsx
 │   │   │   ├── BookParcelPage.jsx
+│   │   │   ├── DashboardPage.jsx
 │   │   │   ├── LoginPage.jsx
 │   │   │   └── MyParcelsPage.jsx
 │   │   ├── App.jsx
@@ -56,6 +77,22 @@ Full-stack web platform built with **React (Vite)**, **Express.js**, and **Mongo
 
 ---
 
+## API Endpoints
+
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/register` | Public | Register a customer account |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate and receive JWT |
+| `GET` | `/api/v1/hubs` | Public | List hubs (`node-cache` 60s TTL, `X-Cache` header) |
+| `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle hub operational status &amp; invalidate cache |
+| `POST` | `/api/v1/parcels` | Customer | Book a parcel (0.1–100 kg) &amp; emit `parcel-booked` |
+| `GET` | `/api/v1/parcels/my` | Customer | List logged-in customer's parcels |
+| `GET` | `/api/v1/parcels` | Agent | List all customer parcels for dispatch |
+| `PATCH` | `/api/v1/parcels/:id/cancel` | Customer | Cancel a `booked` parcel |
+| `PATCH` | `/api/v1/parcels/:id/status` | Agent | Advance parcel status along delivery pipeline |
+
+---
+
 ## MongoDB Setup Steps
 
 1. Start your local MongoDB server (`mongod` / MongoDB Windows Service on port `27017`) or configure a MongoDB Atlas URI.
@@ -65,7 +102,7 @@ Full-stack web platform built with **React (Vite)**, **Express.js**, and **Mongo
    JWT_SECRET=your_jwt_secret_here
    PORT=5000
    ```
-3. Seed initial Hubs (3 operational + 1 non-operational), a sample Customer, a Delivery Agent (`role: 'agent'` inserted directly in MongoDB), and sample Parcels:
+3. Seed initial Hubs (7 operational + 1 non-operational), a sample Customer, a Delivery Agent (`role: 'agent'` inserted directly in MongoDB), and sample Parcels:
    ```bash
    cd backend
    npm run seed
